@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎮 GAME CENTER ULTIMATE</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Segoe UI', 'Poppins', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: white;
+        }
+        /* Neon Particle Background */
+        .particle-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .particle-bg span {
+            position: absolute;
+            width: 4px; height: 4px;
+            background: rgba(0,255,255,0.3);
+            border-radius: 50%;
+            animation: floatNeon 20s infinite linear;
+        }
+        @keyframes floatNeon {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 15px;
+            position: relative;
+            z-index: 1;
+        }
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 20px 0 30px;
+            animation: glowPulse 3s ease-in-out infinite;
+        }
+        @keyframes glowPulse {
+            0%, 100% { text-shadow: 0 0 20px rgba(0,255,255,0.2); }
+            50% { text-shadow: 0 0 40px rgba(0,255,255,0.5), 0 0 80px rgba(0,255,255,0.2); }
+        }
+        .header h1 {
+            font-size: 2.8em;
+            background: linear-gradient(135deg, #00ffff, #ff00ff, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+        }
+        .header .sub {
+            color: rgba(255,255,255,0.6);
+            font-size: 0.9em;
+            letter-spacing: 4px;
+            margin-top: 5px;
+        }
+        /* Main Menu */
+        .main-menu { display: block; }
+        .main-menu.hide { display: none; }
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .game-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(0,255,255,0.05), transparent 70%);
+            animation: rotateGlow 10s linear infinite;
+        }
+        @keyframes rotateGlow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .game-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            border-color: rgba(0,255,255,0.3);
+            box-shadow: 0 10px 40px rgba(0,255,255,0.1);
+        }
+        .game-card .icon { font-size: 3em; position: relative; z-index: 1; }
+        .game-card h3 { color: #fff; font-size: 1em; margin: 8px 0 4px; position: relative; z-index: 1; }
+        .game-card p { color: rgba(255,255,255,0.5); font-size: 0.7em; position: relative; z-index: 1; }
+        .game-card .badge {
+            position: absolute; top: 8px; right: 8px;
+            background: #ff00ff; color: white; font-size: 0.6em;
+            padding: 2px 10px; border-radius: 20px;
+            font-weight: bold;
+        }
+        /* Game Area */
+        .game-area { display: none; }
+        .game-area.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .game-header-inline {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 15px;
+        }
+        .back-btn {
+            background: rgba(255,0,0,0.7); border: none;
+            padding: 8px 20px; border-radius: 30px;
+            color: white; font-weight: bold; cursor: pointer;
+            transition: all 0.3s; font-size: 0.85em;
+        }
+        .back-btn:hover { background: red; transform: scale(1.05); }
+        .game-stats {
+            display: flex; gap: 12px; flex-wrap: wrap;
+            background: rgba(0,0,0,0.5); padding: 6px 16px;
+            border-radius: 30px; font-size: 0.8em;
+        }
+        .game-stats span { color: #00ffff; font-weight: bold; }
+        .timer-badge { background: #ff0040; padding: 4px 14px; border-radius: 30px; font-weight: bold; }
+        canvas { display: block; margin: 0 auto; border-radius: 16px; background: #0a0a1a; width: 100%; max-width: 900px; }
+        .controls-info {
+            text-align: center; margin-top: 12px;
+            color: rgba(255,255,255,0.5); font-size: 0.75em;
+        }
+        .footer { text-align: center; padding: 30px 0 15px; color: rgba(255,255,255,0.2); font-size: 0.7em; border-top: 1px solid rgba(255,255,255,0.05); margin-top: 30px; }
+        /* Virtual Controls (Mobile) */
+        .virtual-controls {
+            display: none;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        .virtual-controls.show { display: flex; }
+        .vc-btn {
+            width: 65px; height: 65px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.2);
+            color: white;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            transition: all 0.1s;
+            cursor: pointer;
+        }
+        .vc-btn:active, .vc-btn.active {
+            background: rgba(0,255,255,0.3);
+            border-color: #00ffff;
+            transform: scale(0.9);
+        }
+        .vc-btn.fire {
+            background: rgba(255,0,0,0.3);
+            border-color: #ff0040;
+        }
+        .vc-btn.fire:active, .vc-btn.fire.active {
+            background: rgba(255,0,0,0.6);
+        }
+        .vc-row { display: flex; gap: 12px; align-items: center; }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .game-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .game-card .icon { font-size: 2.2em; }
+            .game-card h3 { font-size: 0.85em; }
+            .virtual-controls.show { display: flex; }
+            .vc-btn { width: 55px; height: 55px; font-size: 1.4em; }
+        }
+        @media (max-width: 450px) {
+            .game-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .game-card { padding: 12px 8px; }
+            .game-card .icon { font-size: 1.8em; }
+            .vc-btn { width: 48px; height: 48px; font-size: 1.2em; }
+        }
+        /* Achievement Popup */
+        .ach-popup {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: linear-gradient(135deg, #ffd700, #ff6b00);
+            color: #1a1a2e;
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: bold;
+            z-index: 999;
+            animation: achSlide 3s ease forwards;
+            box-shadow: 0 10px 40px rgba(255,215,0,0.3);
+        }
+        @keyframes achSlide {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-50px); }
+            10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+        }
+    </style>
+</head>
+<body>
+<div class="particle-bg" id="particles"></div>
+<div class="container">
+    <div class="header">
+        <h1>🎮 GAME CENTER</h1>
+        <div class="sub">✦ ULTIMATE EDITION ✦</div>
+    </div>
+    <div id="mainMenu" class="main-menu">
+        <div class="game-grid">
+            <div class="game-card" data-game="bird"><div class="icon">🐦</div><h3>Jumping Bird</h3><p>Endless Mode</p><div class="badge">🔥</div></div>
+            <div class="game-card" data-game="car"><div class="icon">🏎️</div><h3>Mobil-Mobilan</h3><p>3 Menit Challenge</p><div class="badge">⏱️</div></div>
+            <div class="game-card" data-game="puzzle"><div class="icon">🧩</div><h3>Puzzle 3x3</h3><p>⭐ Bintang</p><div class="badge">🧠</div></div>
+            <div class="game-card" data-game="mario"><div class="icon">🍄</div><h3>Super Mario Fire</h3><p>Ultimate Adventure</p><div class="badge">🔥</div></div>
+            <div class="game-card" data-game="word"><div class="icon">📝</div><h3>Tebak Kata</h3><p>60 Detik</p><div class="badge">⏱️</div></div>
+            <div class="game-card" data-game="memory"><div class="icon">🃏</div><h3>Memory Card</h3><p>Deluxe 6 Ronde</p><div class="badge">⭐</div></div>
+        </div>
+    </div>
+    <div id="gameArea" class="game-area">
+        <div class="game-header-inline">
+            <button class="back-btn" id="backToMenu">← Kembali</button>
+            <div class="game-stats" id="gameStats">
+                <div>⭐ Skor: <span id="currentScore">0</span></div>
+                <div>🏆 Tertinggi: <span id="highScore">0</span></div>
+                <div class="timer-badge" id="timerDisplay">⏱️ 0</div>
+            </div>
+        </div>
+        <div id="gameContainer"></div>
+        <div id="gameMessage" class="controls-info"></div>
+        <div class="virtual-controls" id="virtualControls"></div>
+    </div>
+    <div class="footer">🎮 6 Game Ultimate | Semua dalam 1 File | Responsif HP & PC</div>
+</div>
+
+<script>
+// ==================== UTILITY ====================
+let currentGame = null;
+let achievements = JSON.parse(localStorage.getItem('achievements') || '[]');
+
+function unlockAchievement(name) {
+    if (!achievements.includes(name)) {
+        achievements.push(name);
+        localStorage.setItem('achievements', JSON.stringify(achievements));
+        const popup = document.createElement('div');
+        popup.className = 'ach-popup';
+        popup.textContent = '🏆 Achievement: ' + name;
+        document.body.appendChild(popup);
+        setTimeout(() => popup.remove(), 3000);
+        playSound('win');
+    }
+}
+
+function checkAchievements(score, game) {
+    if (game === 'bird') {
+        if (score >= 10) unlockAchievement('🥉 Pemula');
+        if (score >= 30) unlockAchievement('🥈 Ahli');
+        if (score >= 60) unlockAchievement('🥇 Master');
+        if (score >= 100) unlockAchievement('👑 Legend');
+        if (score >= 200) unlockAchievement('🔥 God Gamer');
+    }
+}
+
+function playSound(type) {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        const freq = { jump: 523, score: 659, hit: 220, win: 880, coin: 660, powerup: 1046, kill: 440, correct: 880, wrong: 220, flip: 400, match: 660, unmatch: 300, combo: 1000, boss: 150 };
+        osc.frequency.value = freq[type] || 440;
+        gain.gain.value = 0.08;
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.3);
+        osc.stop(ctx.currentTime + 0.3);
+        setTimeout(() => ctx.close(), 400);
+    } catch(e) {}
+}
+
+function updateGameUI(score) { document.getElementById('currentScore').innerText = score; }
+function updateTimerUI(time) { document.getElementById('timerDisplay').innerHTML = '⏱️ ' + time; }
+function loadHighScores(game) { let hs = localStorage.getItem('hs_'+game)||0; document.getElementById('highScore').innerText = hs; }
+function showGameMessage(msg, dur=2500) { const el = document.getElementById('gameMessage'); el.innerHTML = msg; if(dur>0) setTimeout(()=>{ if(el.innerHTML===msg) el.innerHTML=''; }, dur); }
+
+// ==================== MAIN CONTROLLER ====================
+function startGame(gameType) {
+    if(currentGame && currentGame.cleanup) currentGame.cleanup();
+    document.getElementById('mainMenu').classList.add('hide');
+    document.getElementById('gameArea').classList.add('active');
+    document.getElementById('gameMessage').innerHTML = '';
+    document.getElementById('timerDisplay').innerHTML = '⏱️ 0';
+    loadHighScores(gameType);
+    const container = document.getElementById('gameContainer');
+    container.innerHTML = '';
+    const vc = document.getElementById('virtualControls');
+    vc.innerHTML = '';
+    vc.className = 'virtual-controls';
+    
+    if(window.innerWidth <= 768) {
+        vc.classList.add('show');
+    }
+    
+    if(gameType === 'bird') {
+        const canvas = document.createElement('canvas'); canvas.id='gameCanvas'; container.appendChild(canvas);
+        currentGame = new JumpingBird(canvas, updateGameUI);
+    } else if(gameType === 'car') {
+        const canvas = document.createElement('canvas'); canvas.id='gameCanvas'; container.appendChild(canvas);
+        currentGame = new RacingCar(canvas, updateGameUI, updateTimerUI);
+        setupCarControls(vc);
+    } else if(gameType === 'puzzle') {
+        const canvas = document.createElement('canvas'); canvas.id='gameCanvas'; container.appendChild(canvas);
+        currentGame = new SlidingPuzzle(canvas, updateGameUI, updateTimerUI);
+    } else if(gameType === 'mario') {
+        const canvas = document.createElement('canvas'); canvas.id='gameCanvas'; container.appendChild(canvas);
+        currentGame = new SuperMarioGame(canvas, updateGameUI);
+        setupMarioControls(vc);
+    } else if(gameType === 'word') {
+        currentGame = new WordGuessGame(container, updateGameUI, updateTimerUI);
+    } else if(gameType === 'memory') {
+        currentGame = new MemoryCardGame(container, updateGameUI);
+    }
+}
+
+function setupCarControls(vc) {
+    vc.innerHTML = `
+        <div class="vc-row">
+            <div class="vc-btn" data-key="ArrowUp">⬆️</div>
+        </div>
+        <div class="vc-row">
+            <div class="vc-btn" data-key="ArrowLeft">⬅️</div>
+            <div class="vc-btn" data-key="ArrowDown">⬇️</div>
+            <div class="vc-btn" data-key="ArrowRight">➡️</div>
+        </div>
+    `;
+    vc.querySelectorAll('.vc-btn').forEach(b => {
+        b.addEventListener('touchstart', e => { e.preventDefault(); b.classList.add('active'); if(currentGame) currentGame.keys[b.dataset.key]=true; });
+        b.addEventListener('touchend', e => { e.preventDefault(); b.classList.remove('active'); if(currentGame) currentGame.keys[b.dataset.key]=false; });
+        b.addEventListener('touchcancel', e => { b.classList.remove('active'); if(currentGame) currentGame.keys[b.dataset.key]=false; });
+    });
+}
+
+function setupMarioControls(vc) {
+    vc.innerHTML = `
+        <div class="vc-row">
+            <div class="vc-btn" data-key="a">⬅️</div>
+            <div class="vc-btn" data-key="w">⬆️</div>
+            <div class="vc-btn" data-key="d">➡️</div>
+            <div class="vc-btn fire" data-key="f">🔥</div>
+        </div>
+    `;
+    vc.querySelectorAll('.vc-btn').forEach(b => {
+        b.addEventListener('touchstart', e => { e.preventDefault(); b.classList.add('active'); if(currentGame) { if(b.dataset.key==='w') currentGame.jump(); else if(b.dataset.key==='f') currentGame.shoot(); else currentGame.keys[b.dataset.key]=true; } });
+        b.addEventListener('touchend', e => { e.preventDefault(); b.classList.remove('active'); if(currentGame && b.dataset.key!=='w' && b.dataset.key!=='f') currentGame.keys[b.dataset.key]=false; });
+        b.addEventListener('touchcancel', e => { b.classList.remove('active'); if(currentGame && b.dataset.key!=='w' && b.dataset.key!=='f') currentGame.keys[b.dataset.key]=false; });
+    });
+}
+
+document.querySelectorAll('.game-card').forEach(c => c.addEventListener('click', ()=>startGame(c.dataset.game)));
+document.getElementById('backToMenu').addEventListener('click', ()=>{
+    if(currentGame && currentGame.cleanup) currentGame.cleanup();
+    document.getElementById('mainMenu').classList.remove('hide');
+    document.getElementById('gameArea').classList.remove('active');
+    currentGame = null;
+    document.getElementById('gameMessage').innerHTML = '';
+    document.getElementById('gameContainer').innerHTML = '';
+    document.getElementById('virtualControls').className = 'virtual-controls';
+    document.getElementById('timerDisplay').innerHTML = '⏱️ 0';
+});
+
+// Particles
+for(let i=0;i<60;i++){ let s=document.createElement('span'); s.style.left=Math.random()*100+'%'; s.style.animationDelay=Math.random()*20+'s'; s.style.animationDuration=15+Math.random()*20+'s'; s.style.width=2+Math.random()*4+'px'; s.style.height=s.style.width; document.getElementById('particles').appendChild(s); }
+
+// ==================== GAME 1: JUMPING BIRD ====================
+class JumpingBird {
+    constructor(canvas, updateScoreUI) {
+        this.canvas = canvas; this.ctx = canvas.getContext('2d');
+        this.updateScoreUI = updateScoreUI;
+        this.canvas.width = 400; this.canvas.height = 600;
+        this.birdY = 300; this.birdV = 0; this.birdR = 18;
+        this.pipes = []; this.score = 0; this.gameOver = false;
+        this.frame = 0; this.speed = 3; this.gravity = 0.55; this.jumpPower = -8;
+        this.gap = 160; this.minGap = 110;
+        this.setupControls(); this.loop();
+    }
+    setupControls() {
+        const jump = (e) => {
+            if(e.type==='keydown' && e.code!=='Space') return;
+            if(this.gameOver){ this.restart(); return; }
+            this.birdV = this.jumpPower; playSound('jump');
+            if(e) e.preventDefault();
+        };
+        this.canvas.addEventListener('click', jump);
+        this.canvas.addEventListener('touchstart', jump);
+        window.addEventListener('keydown', jump);
+        this.cleanup = ()=>{
+            this.canvas.removeEventListener('click', jump);
+            this.canvas.removeEventListener('touchstart', jump);
+            window.removeEventListener('keydown', jump);
+        };
+    }
+    restart() {
+        this.birdY = 300; this.birdV = 0; this.pipes = [];
+        this.score = 0; this.gameOver = false; this.frame = 0;
+        this.speed = 3; this.gap = 160;
+        this.updateScoreUI(0);
+        document.getElementById('gameMessage').innerHTML = '';
+    }
+    spawnPipe() {
+        let gap = Math.max(this.minGap, this.gap - Math.floor(this.score/5));
+        let minH=50, maxH=this.canvas.height-gap-minH;
+        let topH=Math.random()*(maxH-minH)+minH;
+        this.pipes.push({x:this.canvas.width, topH, bottomY:topH+gap, counted:false, w:50+Math.random()*15});
+    }
+    update() {
+        if(this.gameOver) return;
+        this.birdV += this.gravity; this.birdY += this.birdV;
+        if(this.birdY+this.birdR>this.canvas.height || this.birdY-this.birdR<0){ this.endGame(); return; }
+        this.frame++; this.speed = 3 + Math.floor(this.frame/400);
+        if(this.frame%90===0 || this.pipes.length===0) this.spawnPipe();
+        for(let i=0;i<this.pipes.length;i++){
+            let p=this.pipes[i]; p.x -= this.speed;
+            if(!p.counted && p.x+p.w<80){ p.counted=true; this.score++; this.updateScoreUI(this.score); playSound('score'); checkAchievements(this.score,'bird'); }
+            if(80+this.birdR>p.x && 80-this.birdR<p.x+p.w){
+                if(this.birdY-this.birdR<p.topH || this.birdY+this.birdR>p.bottomY){ this.endGame(); return; }
+            }
+            if(p.x+p.w<-50){ this.pipes.splice(i,1); i--; }
+        }
+    }
+    endGame() {
+        this.gameOver = true; playSound('hit');
+        let hs=localStorage.getItem('hs_bird')||0; if(this.score>hs) localStorage.setItem('hs_bird',this.score);
+        showGameMessage('💀 GAME OVER! Skor: '+this.score+' 💀<br>Tap/Spasi restart', 5000);
+        checkAchievements(this.score,'bird');
+    }
+    draw() {
+        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+        this.ctx.fillStyle='#0a0a2a'; this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+        // Stars
+        this.ctx.fillStyle='white';
+        for(let i=0;i<40;i++){ this.ctx.fillRect((i*97+this.frame)%this.canvas.width, (i*53)%this.canvas.height, 1.5,1.5); }
+        // Pipes with neon glow
+        for(let p of this.pipes){
+            this.ctx.shadowBlur=10; this.ctx.shadowColor='#00ff88';
+            this.ctx.fillStyle='#00ff88'; this.ctx.fillRect(p.x,0,p.w,p.topH);
+            this.ctx.fillRect(p.x,p.bottomY,p.w,this.canvas.height-p.bottomY);
+            this.ctx.fillStyle='#006644'; this.ctx.fillRect(p.x-4,p.topH-25,p.w+8,25);
+            this.ctx.fillRect(p.x-4,p.bottomY,p.w+8,25);
+            this.ctx.shadowBlur=0;
+        }
+        // Bird
+        this.ctx.save(); this.ctx.translate(80,this.birdY);
+        let rot=Math.min(Math.max(this.birdV*3,-30),40);
+        this.ctx.rotate(rot*Math.PI/180);
+        this.ctx.fillStyle='#FFD700'; this.ctx.beginPath(); this.ctx.ellipse(0,0,this.birdR,this.birdR*0.75,0,0,Math.PI*2); this.ctx.fill();
+        this.ctx.fillStyle='#FF8C00'; this.ctx.beginPath(); this.ctx.ellipse(-4,-8,this.birdR*0.65,this.birdR*0.45,-0.3,0,Math.PI*2); this.ctx.fill();
+        this.ctx.fillStyle='#FFD700'; this.ctx.beginPath(); this.ctx.arc(this.birdR*0.6,-this.birdR*0.2,this.birdR*0.45,0,Math.PI*2); this.ctx.fill();
+        this.ctx.fillStyle='white'; this.ctx.beginPath(); this.ctx.arc(this.birdR*0.7,-this.birdR*0.3,this.birdR*0.25,0,Math.PI*2); this.ctx.fill();
+        this.ctx.fillStyle='black'; this.ctx.beginPath(); this.ctx.arc(this.birdR*0.8,-this.birdR*0.3,this.birdR*0.12,0,Math.PI*2); this.ctx.fill();
+        this.ctx.fillStyle='#FF6B00'; this.ctx.beginPath(); this.ctx.moveTo(this.birdR*0.95,-this.birdR*0.1); this.ctx.lineTo(this.birdR*1.3,-this.birdR*0.15); this.ctx.lineTo(this.birdR*0.95,this.birdR*0.05); this.ctx.fill();
+        this.ctx.restore();
+        this.ctx.fillStyle='white'; this.ctx.shadowBlur=10; this.ctx.shadowColor='#00ffff';
+        this.ctx.font='bold 40px Poppins'; this.ctx.textAlign='center';
+        this.ctx.fillText(this.score, this.canvas.width/2, 60);
+        this.ctx.shadowBlur=0;
+    }
+    loop(){ this.update(); this.draw(); requestAnimationFrame(()=>this.loop()); }
+}
+
+// ==================== GAME 2: MOBIL-MOBILAN ====================
+class RacingCar {
+    constructor(canvas, updateScoreUI, updateTimerUI) {
+        this.canvas = canvas; this.ctx = canvas.getContext('2d');
+        this.updateScoreUI = updateScoreUI; this.updateTimerUI = updateTimerUI;
+        this.canvas.width = 400; this.canvas.height = 600;
+        this.carX = 180; this.carY = 500; this.carW=40; this.carH=60;
+        this.enemies = []; this.score = 0; this.speed = 2;
+        this.gameOver = false; this.keys = {up:false,down:false,left:false,right:false};
+        this.timer = 0; this.maxTime = 180; // 3 menit
+        this.timerInterval = null;
+        this.setupControls();
+        this.startTimer();
+        this.loop();
+    }
+    setupControls() {
+        const h=(e,v)=>{ if(e.key.startsWith('Arrow')){ this.keys[e.key.toLowerCase()]=v; e.preventDefault(); } };
+        window.addEventListener('keydown',e=>h(e,true)); window.addEventListener('keyup',e=>h(e,false));
+        this.cleanup=()=>{ window.removeEventListener('keydown',h); window.removeEventListener('keyup',h); };
+    }
+    startTimer() {
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        this.timer = 0; this.timerInterval = setInterval(()=>{
+            if(this.gameOver){ clearInterval(this.timerInterval); return; }
+            this.timer++;
+            this.updateTimerUI(this.timer);
+            if(this.timer >= this.maxTime){ this.endGame(true); }
+        }, 1000);
+    }
+    update() {
+        if(this.gameOver) return;
+        if(this.keys.up && this.carY>20) this.carY-=3;
+        if(this.keys.down && this.carY<this.canvas.height-this.carH-20) this.carY+=3;
+        if(this.keys.left && this.carX>45) this.carX-=4;
+        if(this.keys.right && this.carX<this.canvas.width-45-this.carW) this.carX+=4;
+        this.score++; this.updateScoreUI(Math.floor(this.score/30));
+        this.speed = 2 + Math.floor(this.timer/30);
+        if(Math.random() < 0.015 + this.speed*0.003){
+            this.enemies.push({x:Math.random()*(this.canvas.width-40-90)+45, y:-60, w:40, h:60, color:['#e74c3c','#2c3e50','#9b59b6','#f39c12'][Math.floor(Math.random()*4)]});
+        }
+        for(let i=0;i<this.enemies.length;i++){
+            let e=this.enemies[i]; e.y += this.speed;
+            if(e.y>this.canvas.height){ this.enemies.splice(i,1); i--; continue; }
+            if(e.x<this.carX+this.carW && e.x+e.w>this.carX && e.y<this.carY+this.carH && e.y+e.h>this.carY){
+                this.endGame(false);
+            }
+        }
+    }
+    endGame(win){
+        this.gameOver = true;
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        playSound(win?'win':'hit');
+        let fs=Math.floor(this.score/30);
+        let hs=localStorage.getItem('hs_car')||0;
+        if(fs>hs) localStorage.setItem('hs_car', fs);
+        showGameMessage(win?'🎉 WAKTU HABIS! Skor: '+fs+' 🎉':'💥 GAME OVER! Skor: '+fs+' 💥', 4000);
+    }
+    drawCar(x,y,color,isPlayer=false){
+        this.ctx.fillStyle=color; this.ctx.fillRect(x,y,38,55);
+        this.ctx.fillStyle=isPlayer?'#1a5276':'#2c3e50'; this.ctx.fillRect(x+6,y+12,26,28);
+        this.ctx.fillStyle='#87CEEB'; this.ctx.fillRect(x+9,y+16,20,12);
+        this.ctx.fillStyle='#FFFF00'; this.ctx.fillRect(x+5,y+5,8,5); this.ctx.fillRect(x+25,y+5,8,5);
+        this.ctx.fillStyle='#FF0000'; this.ctx.fillRect(x+5,y+48,8,5); this.ctx.fillRect(x+25,y+48,8,5);
+        this.ctx.fillStyle='#1a1a2e'; this.ctx.fillRect(x+4,y+50,8,8); this.ctx.fillRect(x+26,y+50,8,8);
+        this.ctx.fillRect(x+4,y+3,8,8); this.ctx.fillRect(x+26,y+3,8,8);
+    }
+    draw(){
+        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+        this.ctx.fillStyle='#1a1a2e'; this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+        this.ctx.fillStyle='#34495e'; this.ctx.fillRect(40,0,this.canvas.width-80,this.canvas.height);
+        this.ctx.fillStyle='#f1c40f';
+        for(let i=0;i<20;i++){ this.ctx.fillRect(this.canvas.width/2-5,(i*50+Date.now()/10)%this.canvas.height,10,25); }
+        this.ctx.strokeStyle='#f1c40f'; this.ctx.lineWidth=2;
+        this.ctx.beginPath(); this.ctx.moveTo(45,0); this.ctx.lineTo(45,this.canvas.height);
+        this.ctx.moveTo(this.canvas.width-45,0); this.ctx.lineTo(this.canvas.width-45,this.canvas.height);
+        this.ctx.stroke();
+        for(let e of this.enemies) this.drawCar(e.x,e.y,e.color,false);
+        this.drawCar(this.carX,this.carY,'#3498db',true);
+        this.ctx.fillStyle='white'; this.ctx.shadowBlur=3;
+        this.ctx.font='bold 16px Poppins';
+        this.ctx.fillText('🏆 '+Math.floor(this.score/30), 10, 30);
+        this.ctx.fillText('⚡ '+Math.floor(this.speed*10), 10, 55);
+        this.ctx.fillText('⏱️ '+(this.maxTime-this.timer)+'s', 10, 80);
+        this.ctx.shadowBlur=0;
+    }
+    loop(){ this.update(); this.draw(); if(!this.gameOver) requestAnimationFrame(()=>this.loop()); }
+}
+
+// ==================== GAME 3: PUZZLE 3x3 ====================
+class SlidingPuzzle {
+    constructor(canvas, updateScoreUI, updateTimerUI) {
+        this.canvas = canvas; this.ctx = canvas.getContext('2d');
+        this.updateScoreUI = updateScoreUI; this.updateTimerUI = updateTimerUI;
+        this.canvas.width = 360; this.canvas.height = 360;
+        this.size = 3; this.tileSize = 120;
+        this.tiles = []; this.moves = 0; this.gameWon = false;
+        this.timer = 0; this.maxTime = 300; // 5 menit
+        this.timerInterval = null;
+        this.stars = 0;
+        for(let i=0;i<9;i++) this.tiles.push(i);
+        this.shuffle();
+        this.setupControls();
+        this.draw();
+        this.startTimer();
+    }
+    shuffle() {
+        for(let i=0;i<200;i++){ let empty=this.tiles.indexOf(8); let neighbors=this.getNeighbors(empty); let rand=neighbors[Math.floor(Math.random()*neighbors.length)]; [this.tiles[empty],this.tiles[rand]]=[this.tiles[rand],this.tiles[empty]]; }
+        this.moves=0; this.gameWon=false; this.stars=0;
+        this.updateScoreUI(0);
+    }
+    getNeighbors(idx){ let r=Math.floor(idx/3),c=idx%3,n=[]; if(r>0)n.push(idx-3); if(r<2)n.push(idx+3); if(c>0)n.push(idx-1); if(c<2)n.push(idx+1); return n; }
+    startTimer() {
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        this.timer=0; this.timerInterval=setInterval(()=>{ if(!this.gameWon){ this.timer++; this.updateTimerUI(this.timer); if(this.timer>=this.maxTime){ this.endGame(); } } }, 1000);
+    }
+    endGame() {
+        this.gameWon = true;
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        // Stars based on moves
+        if(this.moves <= 15) this.stars = 3;
+        else if(this.moves <= 25) this.stars = 2;
+        else if(this.moves <= 40) this.stars = 1;
+        else this.stars = 0;
+        let starStr = '⭐'.repeat(this.stars) + '☆'.repeat(3-this.stars);
+        playSound('win');
+        let hs=localStorage.getItem('hs_puzzle')||0;
+        if(this.moves<hs || hs===0) localStorage.setItem('hs_puzzle',this.moves);
+        showGameMessage('🎉 PUZZLE SELESAI! Langkah: '+this.moves+' | ⭐ '+starStr+' 🎉', 5000);
+    }
+    setupControls() {
+        this.canvas.onclick = (e) => {
+            if(this.gameWon) return;
+            const rect=this.canvas.getBoundingClientRect();
+            const mx=(e.clientX-rect.left)*(this.canvas.width/rect.width);
+            const my=(e.clientY-rect.top)*(this.canvas.height/rect.height);
+            const col=Math.floor(mx/this.tileSize); const row=Math.floor(my/this.tileSize);
+            const clicked=row*3+col; const empty=this.tiles.indexOf(8);
+            if(this.getNeighbors(empty).includes(clicked)){
+                [this.tiles[empty],this.tiles[clicked]]=[this.tiles[clicked],this.tiles[empty]];
+                this.moves++; this.updateScoreUI(this.moves); this.draw(); this.checkWin(); playSound('score');
+            }
+        };
+    }
+    checkWin(){ let win=true; for(let i=0;i<8;i++){ if(this.tiles[i]!==i){ win=false; break; } } if(win && !this.gameWon) this.endGame(); }
+    draw(){
+        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+        const colors=['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#98D8C8','#F7DC6F'];
+        for(let i=0;i<9;i++){ let r=Math.floor(i/3),c=i%3; let x=c*this.tileSize,y=r*this.tileSize; let val=this.tiles[i];
+            if(val!==8){ this.ctx.fillStyle=colors[val%colors.length]; this.ctx.fillRect(x,y,this.tileSize-2,this.tileSize-2);
+                this.ctx.fillStyle='white'; this.ctx.font='bold 38px Poppins'; this.ctx.textAlign='center';
+                this.ctx.fillText(val+1,x+this.tileSize/2,y+this.tileSize/2+14);
+            } else { this.ctx.fillStyle='#1a1a2e'; this.ctx.fillRect(x,y,this.tileSize-2,this.tileSize-2); }
+        }
+    }
+    cleanup(){ if(this.timerInterval) clearInterval(this.timerInterval); }
+}
+
+// ==================== GAME 4: SUPER MARIO (SEDERHANA) ====================
+class SuperMarioGame {
+    constructor(canvas, updateScoreUI) {
+        this.canvas = canvas; this.ctx = canvas.getContext('2d');
+        this.updateScoreUI = updateScoreUI;
+        this.canvas.width = 800; this.canvas.height = 450;
+        this.mx=50; this.my=350; this.mw=28; this.mh=40;
+        this.mvx=0; this.mvy=0; this.onGround=true;
+        this.facing=1; this.canShoot=false; this.invincible=0;
+        this.jumpsLeft=2; this.groundY=390;
+        this.levelW=2400; this.cameraX=0; this.gravity=0.6;
+        this.score=0; this.lives=3; this.running=true; this.win=false;
+        this.keys={a:false,d:false};
+        this.platforms = [{x:180,y:340,w:70},{x:380,y:310,w:60},{x:580,y:280,w:70},{x:780,y:250,w:60},{x:1000,y:310,w:70},{x:1200,y:280,w:60},{x:1400,y:250,w:70},{x:1600,y:280,w:60},{x:1800,y:250,w:70},{x:2000,y:310,w:60},{x:2200,y:280,w:70}];
+        this.coins=[]; this.enemies=[]; this.powerups=[]; this.fireballs=[];
+        for(let i=0;i<25;i++){ let x=120+i*85; this.coins.push({x,y:this.getGroundY(x)-45,w:14,h:14,collected:false}); }
+        let ePos=[300,500,700,900,1100,1300,1500,1700,1900,2100,2300];
+        for(let x of ePos){ this.enemies.push({x,y:this.getGroundY(x)+5,w:26,h:26,dir:Math.random()>0.5?0.6:-0.6,type:Math.random()>0.8?'koopa':'goomba',startX:x-50,endX:x+50}); }
+        let pPos=[450,1200,2000]; for(let x of pPos){ this.powerups.push({x,y:this.getGroundY(x)-40,w:20,h:20,collected:false}); }
+        this.setupControls(); this.loop();
+    }
+    getGroundY(x){ x=x||this.mx; for(let p of this.platforms){ if(x+this.mw>p.x && x<p.x+p.w) return p.y-this.mh; } return this.groundY-this.mh; }
+    setupControls() {
+        const down=(e)=>{ if(e.key==='a') this.keys.a=true; if(e.key==='d') this.keys.d=true; if(e.key==='w'){ e.preventDefault(); this.jump(); } if(e.key==='f'){ e.preventDefault(); this.shoot(); } };
+        const up=(e)=>{ if(e.key==='a') this.keys.a=false; if(e.key==='d') this.keys.d=false; };
+        window.addEventListener('keydown',down); window.addEventListener('keyup',up);
+        this.cleanup=()=>{ window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); };
+    }
+    jump(){ if(!this.running||this.win) return; if(this.onGround){ this.mvy=-11; this.onGround=false; this.jumpsLeft=1; playSound('jump'); } else if(this.jumpsLeft>0){ this.mvy=-9.5; this.jumpsLeft=0; playSound('doubleJump'); showGameMessage('🦘 DOUBLE JUMP!',500); } }
+    shoot(){ if(!this.canShoot||!this.running||this.win) return; this.fireballs.push({x:this.mx+(this.facing>0?this.mw:-12),y:this.my+20,w:12,h:12,dir:this.facing>0?7:-7,vy:-1.5}); playSound('score'); }
+    update(){
+        if(!this.running||this.win) return;
+        if(this.invincible>0) this.invincible--;
+        this.mvx=0; if(this.keys.a) this.mvx=-4.5; if(this.keys.d) this.mvx=4.5;
+        this.mx+=this.mvx; if(this.mvx>0) this.facing=1; else if(this.mvx<0) this.facing=-1;
+        this.mx=Math.max(0,Math.min(this.mx,this.levelW-this.mw));
+        this.mvy+=this.gravity; this.my+=this.mvy; this.onGround=false;
+        let gy=this.getGroundY(); if(this.my+this.mh>gy && this.mvy>=0){ this.my=gy; this.onGround=true; this.mvy=0; this.jumpsLeft=2; }
+        for(let p of this.platforms){ if(this.mx+this.mw>p.x && this.mx<p.x+p.w && this.my+this.mh>p.y && this.my+this.mh<p.y+20 && this.mvy>0){ this.my=p.y-this.mh; this.onGround=true; this.mvy=0; this.jumpsLeft=2; } }
+        if(this.my>500){ this.lives--; if(this.lives<=0){ this.running=false; playSound('hit'); showGameMessage('💀 GAME OVER! Skor: '+this.score+' 💀',4000); return; } this.respawn(); }
+        for(let c of this.coins){ if(!c.collected && this.mx<c.x+c.w && this.mx+this.mw>c.x && this.my<c.y+c.h && this.my+this.mh>c.y){ c.collected=true; this.score+=10; this.updateScoreUI(this.score); playSound('coin'); } }
+        for(let p of this.powerups){ if(!p.collected && this.mx<p.x+p.w && this.mx+this.mw>p.x && this.my<p.y+p.h && this.my+this.mh>p.y){ p.collected=true; this.canShoot=true; playSound('powerup'); showGameMessage('🔥 Dapat Bola Api! Tekan F!',2000); } }
+        for(let i=0;i<this.enemies.length;i++){ let e=this.enemies[i]; e.x+=e.dir; if(e.x<=e.startX||e.x>=e.endX) e.dir*=-1; e.y=this.getGroundY(e.x)+5;
+            if(this.mx<e.x+e.w && this.mx+this.mw>e.x && this.my<e.y+e.h && this.my+this.mh>e.y){
+                if(this.invincible>0){ this.enemies.splice(i,1); this.score+=30; this.updateScoreUI(this.score); playSound('kill'); i--; }
+                else if(this.mvy>0 && this.my+this.mh-10<e.y+e.h){ this.enemies.splice(i,1); this.score+=30; this.updateScoreUI(this.score); this.mvy=-9; playSound('kill'); i--; }
+                else { this.lives--; if(this.lives<=0){ this.running=false; playSound('hit'); showGameMessage('💀 GAME OVER! Skor: '+this.score+' 💀',4000); return; } this.respawn(); break; }
+            }
+        }
+        for(let i=0;i<this.fireballs.length;i++){ let f=this.fireballs[i]; f.x+=f.dir; f.vy+=this.gravity*0.4; f.y+=f.vy; if(f.x>this.levelW||f.x<0||f.y>550){ this.fireballs.splice(i,1); i--; continue; } for(let j=0;j<this.enemies.length;j++){ if(f.x+f.w>this.enemies[j].x && f.x<this.enemies[j].x+this.enemies[j].w && f.y+f.h>this.enemies[j].y && f.y<this.enemies[j].y+this.enemies[j].h){ this.enemies.splice(j,1); this.fireballs.splice(i,1); this.score+=30; this.updateScoreUI(this.score); playSound('kill'); i--; break; } } }
+        this.cameraX=Math.max(0,Math.min(this.mx-300,this.levelW-this.canvas.width));
+        if(this.mx>2300){ this.win=true; playSound('win'); let hs=localStorage.getItem('hs_mario')||0; if(this.score>hs) localStorage.setItem('hs_mario',this.score); showGameMessage('🎉 SELAMAT! KAMU MENANG! 🎉',5000); }
+    }
+    respawn(){ this.mx=50; this.my=this.getGroundY(); this.mvy=0; this.canShoot=false; this.invincible=60; showGameMessage('💔 Nyawa berkurang!',1000); }
+    drawMario(x,y){ if(this.invincible>0 && Math.floor(Date.now()/50)%2===0) this.ctx.globalAlpha=0.5;
+        let h=40; this.ctx.fillStyle='#E52525'; this.ctx.fillRect(x,y,26,h);
+        this.ctx.fillStyle='#2525E5'; this.ctx.fillRect(x,y+h-12,26,12);
+        this.ctx.fillStyle='#E52525'; this.ctx.fillRect(x-4,y+10,7,12); this.ctx.fillRect(x+23,y+10,7,12);
+        this.ctx.fillStyle='#E52525'; this.ctx.fillRect(x-2,y-4,30,10); this.ctx.fillStyle='#FFFFFF'; this.ctx.fillRect(x+7,y-2,12,7);
+        this.ctx.fillStyle='#F5DEB3'; this.ctx.fillRect(x+5,y+5,16,14);
+        this.ctx.fillStyle='#FFFFFF'; if(this.facing>0){ this.ctx.fillRect(x+7,y+7,5,5); this.ctx.fillRect(x+14,y+7,5,5); this.ctx.fillStyle='#000000'; this.ctx.fillRect(x+8,y+8,3,3); this.ctx.fillRect(x+15,y+8,3,3); } else { this.ctx.fillRect(x+5,y+7,5,5); this.ctx.fillRect(x+12,y+7,5,5); this.ctx.fillStyle='#000000'; this.ctx.fillRect(x+6,y+8,3,3); this.ctx.fillRect(x+13,y+8,3,3); }
+        this.ctx.fillStyle='#8B4513'; this.ctx.fillRect(x+10,y+14,6,2);
+        this.ctx.fillStyle='#FFD700'; this.ctx.fillRect(x+11,y+h-8,4,4);
+        this.ctx.globalAlpha=1;
+    }
+    draw(){
+        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+        this.ctx.fillStyle='#0a0a2a'; this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+        this.ctx.fillStyle='white'; for(let i=0;i<50;i++){ this.ctx.fillRect((i*113+Date.now()/20)%this.canvas.width,(i*47)%this.canvas.height,1.5,1.5); }
+        this.ctx.fillStyle='#FFEAA7'; this.ctx.beginPath(); this.ctx.arc(650,50,30,0,Math.PI*2); this.ctx.fill();
+        let gx=0-this.cameraX; this.ctx.fillStyle='#8B4513'; this.ctx.fillRect(gx,this.groundY,this.levelW,60); this.ctx.fillStyle='#228B22'; this.ctx.fillRect(gx,this.groundY-5,this.levelW,6);
+        for(let p of this.platforms){ let dx=p.x-this.cameraX; if(dx>-20 && dx<this.canvas.width+20){ this.ctx.fillStyle='#8B4513'; this.ctx.fillRect(dx,p.y,p.w,16); this.ctx.fillStyle='#228B22'; this.ctx.fillRect(dx,p.y-4,p.w,4); } }
+        for(let c of this.coins){ if(!c.collected){ let dx=c.x-this.cameraX; if(dx>-20 && dx<this.canvas.width+20){ this.ctx.shadowBlur=10; this.ctx.shadowColor='#FFD700'; this.ctx.fillStyle='#FFD700'; this.ctx.beginPath(); this.ctx.ellipse(dx+7,c.y+7,6,6,0,0,Math.PI*2); this.ctx.fill(); this.ctx.shadowBlur=0; } } }
+        for(let p of this.powerups){ if(!p.collected){ let dx=p.x-this.cameraX; if(dx>-20 && dx<this.canvas.width+20){ this.ctx.shadowBlur=10; this.ctx.shadowColor='#FF69B4'; this.ctx.fillStyle='#FF69B4'; this.ctx.fillRect(dx,p.y,18,18); this.ctx.shadowBlur=0; this.ctx.fillStyle='#FFD700'; this.ctx.font='16px "Segoe UI Emoji"'; this.ctx.fillText('🌸',dx+1,p.y+15); } } }
+        for(let e of this.enemies){ let dx=e.x-this.cameraX; if(dx>-40 && dx<this.canvas.width+40){ if(e.type==='goomba'){ this.ctx.fillStyle='#8B4513'; this.ctx.fillRect(dx+2,e.y+8,22,16); this.ctx.fillStyle='#654321'; this.ctx.fillRect(dx,e.y,26,10); this.ctx.fillStyle='#FFFFFF'; this.ctx.fillRect(dx+5,e.y+3,4,4); this.ctx.fillRect(dx+17,e.y+3,4,4); this.ctx.fillStyle='#FFFFFF'; this.ctx.fillRect(dx+5,e.y+12,5,5); this.ctx.fillRect(dx+16,e.y+12,5,5); this.ctx.fillStyle='#000000'; this.ctx.fillRect(dx+6,e.y+13,3,3); this.ctx.fillRect(dx+17,e.y+13,3,3); } else { this.ctx.fillStyle='#2ECC71'; this.ctx.fillRect(dx,e.y,26,26); this.ctx.fillStyle='#27AE60'; this.ctx.fillRect(dx+4,e.y-4,18,6); this.ctx.fillStyle='#F5DEB3'; this.ctx.fillRect(dx+6,e.y+8,6,8); this.ctx.fillRect(dx+14,e.y+8,6,8); this.ctx.fillStyle='#000000'; this.ctx.fillRect(dx+7,e.y+10,3,3); this.ctx.fillRect(dx+15,e.y+10,3,3); } } }
+        for(let f of this.fireballs){ let dx=f.x-this.cameraX; if(dx>-20 && dx<this.canvas.width+20){ this.ctx.shadowBlur=15; this.ctx.shadowColor='#FF4500'; this.ctx.fillStyle='#FF4500'; this.ctx.beginPath(); this.ctx.ellipse(dx+6,f.y+6,7,5,0,0,Math.PI*2); this.ctx.fill(); this.ctx.fillStyle='#FFD700'; this.ctx.beginPath(); this.ctx.ellipse(dx+4,f.y+5,4,3,0,0,Math.PI*2); this.ctx.fill(); this.ctx.shadowBlur=0; } }
+        let mx=this.mx-this.cameraX; this.drawMario(mx,this.my);
+        let fx=2340-this.cameraX; if(fx>-50 && fx<this.canvas.width+50){ this.ctx.fillStyle='#C0C0C0'; this.ctx.fillRect(fx,this.groundY-60,4,60); this.ctx.fillStyle='#FF0000'; this.ctx.fillRect(fx+3,this.groundY-60,30,25); this.ctx.fillStyle='#FFFF00'; this.ctx.fillRect(fx+10,this.groundY-52,15,10); }
+        let progress=(this.mx/this.levelW)*200; this.ctx.fillStyle='#333'; this.ctx.fillRect(10,60,200,8); this.ctx.fillStyle='#e74c3c'; this.ctx.fillRect(10,60,progress,8);
+        this.ctx.fillStyle='white'; this.ctx.font='bold 12px Poppins'; this.ctx.fillText('🔥 '+(this.canShoot?'Siap tembak (F)':'Ambil bunga'),10,52);
+        if(!this.running){ this.ctx.font='bold 28px Poppins'; this.ctx.fillStyle='red'; this.ctx.textAlign='center'; this.ctx.fillText('GAME OVER',this.canvas.width/2,this.canvas.height/2-20); this.ctx.font='14px Poppins'; this.ctx.fillStyle='white'; this.ctx.fillText('Tekan R untuk restart',this.canvas.width/2,this.canvas.height/2+20); this.ctx.textAlign='left'; }
+        else if(this.win){ this.ctx.font='bold 32px Poppins'; this.ctx.fillStyle='#FFD700'; this.ctx.textAlign='center'; this.ctx.fillText('🎉 YOU WIN! 🎉',this.canvas.width/2,this.canvas.height/2-20); this.ctx.font='16px Poppins'; this.ctx.fillStyle='white'; this.ctx.fillText('Skor: '+this.score,this.canvas.width/2,this.canvas.height/2+25); this.ctx.textAlign='left'; }
+    }
+    loop(){ this.update(); this.draw(); if(!this.win && this.running) requestAnimationFrame(()=>this.loop()); }
+}
+
+// ==================== GAME 5: TEBAK KATA ====================
+class WordGuessGame {
+    constructor(container, updateScoreUI, updateTimerUI) {
+        this.container = container; this.updateScoreUI = updateScoreUI; this.updateTimerUI = updateTimerUI;
+        this.wordList = [
+            {word:'KAMBING',hint:'Hewan berkaki empat, bersusu, bertanduk',cat:'Hewan'},
+            {word:'SAPI',hint:'Hewan penghasil susu dan daging',cat:'Hewan'},
+            {word:'KUDA',hint:'Hewan yang bisa ditunggangi, berlari kencang',cat:'Hewan'},
+            {word:'KELINCI',hint:'Hewan dengan telinga panjang dan ekor pendek',cat:'Hewan'},
+            {word:'BURUNG',hint:'Hewan bersayap yang bisa terbang',cat:'Hewan'},
+            {word:'ULAR',hint:'Hewan melata tidak berkaki',cat:'Hewan'},
+            {word:'HARIMAU',hint:'Kucing besar dengan corak belang',cat:'Hewan'},
+            {word:'GAJAH',hint:'Hewan darat terbesar dengan belalai',cat:'Hewan'},
+            {word:'SINGA',hint:'Raja hutan dengan surai',cat:'Hewan'},
+            {word:'APEL',hint:'Buah berwarna merah/hijau, renyah',cat:'Buah'},
+            {word:'JERUK',hint:'Buah berwarna orange, kaya vitamin C',cat:'Buah'},
+            {word:'PISANG',hint:'Buah berwarna kuning melengkung',cat:'Buah'},
+            {word:'ANGGUR',hint:'Buah kecil berbentuk bulat',cat:'Buah'},
+            {word:'SEMANGKA',hint:'Buah besar dengan kulit hijau dan daging merah',cat:'Buah'},
+            {word:'MANGGA',hint:'Buah dengan rasa manis asam, biji pipih',cat:'Buah'},
+            {word:'NANAS',hint:'Buah dengan mahkota di atasnya dan kulit bersisik',cat:'Buah'},
+            {word:'PEPAYA',hint:'Buah dengan biji hitam di dalam, daging orange',cat:'Buah'},
+            {word:'NASI',hint:'Makanan pokok orang Indonesia',cat:'Makanan'},
+            {word:'MIE',hint:'Makanan berbentuk panjang dari tepung',cat:'Makanan'},
+            {word:'ROTI',hint:'Makanan dari tepung yang dipanggang',cat:'Makanan'},
+            {word:'KUE',hint:'Makanan manis yang dipanggang',cat:'Makanan'},
+            {word:'SUSU',hint:'Minuman putih dari hewan',cat:'Makanan'},
+            {word:'KOPI',hint:'Minuman hitam yang mengandung kafein',cat:'Makanan'},
+            {word:'TEH',hint:'Minuman dari daun yang diseduh',cat:'Makanan'},
+            {word:'KOMPUTER',hint:'Alat elektronik untuk bekerja dan bermain',cat:'Teknologi'},
+            {word:'HANDPHONE',hint:'Alat komunikasi yang bisa dibawa kemana-mana',cat:'Teknologi'},
+            {word:'TELEVISI',hint:'Alat untuk menonton acara',cat:'Teknologi'},
+            {word:'MOBIL',hint:'Kendaraan roda empat untuk transportasi darat',cat:'Kendaraan'},
+            {word:'MOTOR',hint:'Kendaraan roda dua',cat:'Kendaraan'},
+            {word:'PESAWAT',hint:'Kendaraan yang bisa terbang di udara',cat:'Kendaraan'},
+            {word:'KAPAL',hint:'Kendaraan air yang besar',cat:'Kendaraan'},
+            {word:'INDONESIA',hint:'Negara kepulauan terbesar di dunia',cat:'Negara'},
+            {word:'JEPANG',hint:'Negara matahari terbit',cat:'Negara'},
+            {word:'KOREA',hint:'Negara yang terbagi menjadi dua',cat:'Negara'},
+            {word:'AMERIKA',hint:'Negara adidaya dengan Patung Liberty',cat:'Negara'},
+            {word:'MESIR',hint:'Negara dengan piramida dan sphinx',cat:'Negara'},
+            {word:'CINA',hint:'Negara dengan Tembok Raksasa',cat:'Negara'}
+        ];
+        this.currentWord=''; this.currentHint=''; this.guessedLetters=[]; this.wrongGuesses=[];
+        this.maxWrong=8; this.score=0; this.isGameOver=false; this.isWin=false;
+        this.totalWords=0; this.clueLetters=[]; this.words=[...this.wordList];
+        this.timer=0; this.maxTime=60; this.timerInterval=null; this.combo=0;
+        this.render(); this.newWord(); this.attachEvents(); this.startTimer();
+    }
+    startTimer(){
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        this.timer=0; this.timerInterval=setInterval(()=>{
+            if(!this.isGameOver && !this.isWin){ this.timer++; this.updateTimerUI(this.timer);
+                if(this.timer>=this.maxTime){ this.gameOver(false); } }
+        }, 1000);
+    }
+    newWord(){
+        if(this.words.length===0) this.words=[...this.wordList];
+        const idx=Math.floor(Math.random()*this.words.length);
+        const data=this.words[idx]; this.words.splice(idx,1);
+        this.currentWord=data.word.toUpperCase(); this.currentHint=data.hint;
+        this.guessedLetters=[]; this.wrongGuesses=[]; this.isGameOver=false; this.isWin=false;
+        this.totalWords++; this.combo=0;
+        this.clueLetters=[]; const chars=this.currentWord.split('');
+        let avail=chars.map((_,i)=>i);
+        for(let i=0;i<2 && avail.length>0;i++){ let idx2=Math.floor(Math.random()*avail.length); let ci=avail[idx2]; this.clueLetters.push(chars[ci]); avail.splice(idx2,1); }
+        if(this.timerInterval) clearInterval(this.timerInterval);
+        this.timer=0; this.updateTimerUI(0); this.startTimer();
+        this.render(); this.attachEvents();
+    }
+    guessLetter(letter){
+        if(this.isGameOver||this.isWin) return;
+        if(this.guessedLetters.includes(letter)||this.wrongGuesses.includes(letter)) return;
+        if(this.currentWord.includes(letter)){
+            this.guessedLetters.push(letter); playSound('correct');
+            this.combo++; if(this.combo>=2){ let bonus=this.combo*5; this.score+=bonus; playSound('combo'); showGameMessage('🔥 Combo x'+this.combo+' +'+bonus,800); }
+            this.render(); this.attachEvents(); this.checkWin();
+        } else {
+            this.wrongGuesses.push(letter); playSound('wrong');
+            this.combo=0; this.render(); this.attachEvents();
+            if(this.wrongGuesses.length>=this.maxWrong) this.gameOver(false);
+        }
+    }
+    checkWin(){
+        let all=true; for(let c of this.currentWord){ if(!this.guessedLetters.includes(c)){ all=false; break; } }
+        if(all){ this.isWin=true; this.score+=10+this.combo*5; this.updateScoreUI(this.score);
+            if(this.timerInterval) clearInterval(this.timerInterval);
+            playSound('win'); this.render(); this.attachEvents();
+            showGameMessage('🎉 BENAR! +'+(10+this.combo*5)+' Poin | Waktu: '+this.timer+' detik 🎉',3000);
+        }
+    }
+    gameOver(win){
+        this.isGameOver=true; if(this.timerInterval) clearInterval(this.timerInterval);
+        this.render(); this.attachEvents();
+        if(!win) showGameMessage('💀 GAME OVER! Jawaban: '+this.currentWord+' 💀',4000);
+    }
+    render(){
+        let display=this.currentWord.split('').map(c=>{ if(this.guessedLetters.includes(c)) return c; if(this.clueLetters.includes(c)&&!this.isGameOver&&!this.isWin) return c; return '_'; }).join(' ');
+        let remaining=this.maxWrong-this.wrongGuesses.length;
+        this.container.innerHTML=`
+            <div class="word-game-container" style="background:rgba(0,0,0,0.4);border-radius:20px;padding:20px;text-align:center;max-width:650px;margin:0 auto;">
+                <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                    <div style="color:white;font-size:0.9em;">📝 Kata #${this.totalWords}</div>
+                    <div style="color:#FFD700;">⭐ ${this.score}</div>
+                    <div style="background:#e74c3c;padding:4px 14px;border-radius:20px;">⏱️ ${this.timer}s / ${this.maxTime}s</div>
+                    <button class="word-skip-btn" id="skipWordBtn" style="background:linear-gradient(135deg,#FF6B6B,#FF8E53);border:none;padding:4px 14px;border-radius:20px;color:white;font-weight:bold;cursor:pointer;">⏭️ Lewati</button>
+                </div>
+                <div style="color:#a0c4ff;font-size:0.95em;">💡 ${this.currentHint}</div>
+                <div style="font-size:2.2em;letter-spacing:12px;color:#FFD700;font-weight:bold;background:rgba(0,0,0,0.5);padding:15px;border-radius:15px;margin:12px 0;min-height:60px;font-family:'Courier New',monospace;">${display}</div>
+                <div style="margin:8px 0;color:rgba(255,255,255,0.7);font-size:0.85em;">
+                    ✅ ${this.guessedLetters.join(', ')||'-'} | ❌ ${this.wrongGuesses.join(', ')||'-'}
+                </div>
+                <div style="color:rgba(255,255,255,0.5);font-size:0.8em;">❤️ ${remaining} kesempatan | 🔥 Combo x${this.combo}</div>
+                <div style="display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:10px 0;">
+                    ${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>{
+                        const g=this.guessedLetters.includes(l); const w=this.wrongGuesses.includes(l);
+                        const d=g||w||this.isGameOver||this.isWin;
+                        const bg=g?'#27ae60':w?'#e74c3c':'rgba(255,255,255,0.1)';
+                        const tc=g||w?'white':'#FFD700';
+                        return `<button class="word-letter-btn" data-letter="${l}" style="padding:8px 14px;border-radius:8px;font-size:1em;font-weight:bold;min-width:35px;border:2px solid ${d?'rgba(255,255,255,0.1)':'rgba(255,215,0,0.3)'};background:${bg};color:${tc};${d?'opacity:0.5;cursor:default;':'cursor:pointer;'}" ${d?'disabled':''}>${l}</button>`;
+                    }).join('')}
+                </div>
+                <div style="margin-top:10px;">
+                    ${this.isWin?'<div style="color:#2ecc71;font-size:1.2em;">✅ BENAR! +'+(10+this.combo*5)+' Poin</div>':''}
+                    ${this.isGameOver&&!this.isWin?'<div style="color:#FF6B6B;font-size:1.2em;">💀 GAME OVER</div>':''}
+                    <button class="word-submit-btn" id="newWordBtn" style="background:linear-gradient(135deg,#4ECDC4,#44A08D);border:none;padding:8px 20px;border-radius:25px;color:white;font-weight:bold;cursor:pointer;margin:5px;">${this.isGameOver||this.isWin?'🔄 Kata Baru':'🔄 Ganti Kata'}</button>
+                </div>
+            </div>
+        `;
+    }
+    attachEvents(){
+        this.container.querySelectorAll('.word-letter-btn:not([disabled])').forEach(b=>b.addEventListener('click',()=>this.guessLetter(b.dataset.letter)));
+        const nb=this.container.querySelector('#newWordBtn'); if(nb) nb.addEventListener('click',()=>this.newWord());
+        const sb=this.container.querySelector('#skipWordBtn'); if(sb) sb.addEventListener('click',()=>this.gameOver(false));
+    }
+    cleanup(){ if(this.timerInterval) clearInterval(this.timerInterval); }
+}
+
+// ==================== GAME 6: MEMORY CARD DELUXE ====================
+class MemoryCardGame {
+    constructor(container, updateScoreUI) {
+        this.container = container; this.updateScoreUI = updateScoreUI;
+        this.round = 1;
+        this.totalRounds = 6;
+        this.themes = [
+            ['🐱','🐶','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔'],
+            ['🍎','🍌','🍇','🍊','🍉','🍓','🍑','🍒','🫐','🥝','🍍','🥭','🍋','🍈','🍏','🍐'],
+            ['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','✈️','🚀'],
+            ['🍔','🍕','🍟','🌭','🍿','🧇','🥞','🧀','🍖','🥩','🍗','🍝','🍜','🍲','🍣','🍱'],
+            ['🎮','👾','🕹️','🎯','🎲','🎳','🎪','🎨','🎭','🎵','🎶','🎧','🎤','🎼','🎹','🥁'],
+            ['🚀','🪐','⭐','🌕','🌍','🌌','☄️','🛸','👽','🌠','🌞','🌙','🌎','🌏','🌑','✨']
+        ];
+        this.cards = []; this.flipped = []; this.matched = 0;
+        this.totalPairs = 0; this.moves = 0; this.isLocked = false;
+        this.score = 0; this.gameWon = false;
+        this.startTime = 0;
+        this.initRound();
+    }
+    initRound() {
+        let themeIdx = (this.round-1) % this.themes.length;
+        let emojis = this.themes[themeIdx];
+        let gridSize = 4 + Math.floor((this.round-1)/2);
+        if(gridSize > 6) gridSize = 6;
+        this.totalPairs = Math.floor((gridSize * gridSize) / 2);
+        if(this.totalPairs > emojis.length) this.totalPairs = emojis.length;
+        let selected = [...emojis].sort(()=>Math.random()-0.5).slice(0, this.totalPairs);
+        let data = [...selected, ...selected];
+        data.sort(()=>Math.random()-0.5);
+        this.cards = data.map((emoji,idx)=>({id:idx, emoji, flipped:false, matched:false}));
+        this.flipped = []; this.matched = 0; this.moves = 0; this.isLocked = false;
+        this.gameWon = false; this.startTime = Date.now();
+        this.render();
+    }
+    flipCard(idx) {
+        if(this.isLocked || this.gameWon) return;
+        let card = this.cards[idx];
+        if(card.flipped || card.matched) return;
+        card.flipped = true; playSound('flip');
+        this.flipped.push(idx);
+        this.render();
+        if(this.flipped.length === 2) {
+            this.isLocked = true;
+            let i1=this.flipped[0], i2=this.flipped[1];
+            let c1=this.cards[i1], c2=this.cards[i2];
+            if(c1.emoji === c2.emoji) {
+                c1.matched=true; c2.matched=true;
+                this.matched++; this.moves++; this.score += 10 + this.matched*5;
+                this.updateScoreUI(this.score);
+                playSound('match');
+                this.flipped = []; this.isLocked = false;
+                this.render();
+                if(this.matched === this.totalPairs) {
+                    this.gameWon = true;
+                    let timeBonus = Math.max(0, 30 - Math.floor((Date.now()-this.startTime)/1000));
+                    this.score += timeBonus * 2;
+                    let comboBonus = this.matched * 5;
+                    this.score += comboBonus;
+                    this.updateScoreUI(this.score);
+                    playSound('win');
+                    if(this.round >= this.totalRounds) {
+                        showGameMessage('🎉 SELAMAT! SEMUA RONDE SELESAI! Skor: '+this.score+' 🎉', 5000);
+                        unlockAchievement('👑 Legend');
+                    } else {
+                        setTimeout(()=>{
+                            if(confirm('🎉 Ronde '+this.round+' Selesai! Lanjut ke ronde '+(this.round+1)+'?')){
+                                this.round++; this.initRound();
+                            }
+                        }, 500);
+                    }
+                }
+            } else {
+                playSound('unmatch');
+                setTimeout(()=>{
+                    c1.flipped=false; c2.flipped=false;
+                    this.flipped = []; this.isLocked = false;
+                    this.moves++;
+                    this.render();
+                }, 500);
+            }
+        }
+    }
+    render(){
+        let gridSize = Math.ceil(Math.sqrt(this.cards.length * 2));
+        let cols = gridSize;
+        this.container.innerHTML = `
+            <div style="text-align:center;margin-bottom:12px;">
+                <div style="color:white;">🃏 Memory Card - Ronde ${this.round}/${this.totalRounds}</div>
+                <div style="color:#FFD700;font-size:0.9em;">⭐ ${this.score} | 🎯 ${this.matched}/${this.totalPairs} | 🔄 ${this.moves}</div>
+                <button class="word-submit-btn" id="resetMemBtn" style="background:linear-gradient(135deg,#f39c12,#e67e22);border:none;padding:6px 18px;border-radius:25px;color:white;font-weight:bold;cursor:pointer;margin-top:6px;">🔄 Ulang Ronde</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;max-width:500px;margin:0 auto;">
+                ${this.cards.map((card,idx)=>`
+                    <div class="memory-card ${card.flipped?'flipped':''} ${card.matched?'matched':''}" 
+                         data-idx="${idx}" style="aspect-ratio:1;background:${card.flipped||card.matched?'rgba(255,255,255,0.15)':'linear-gradient(135deg,#667eea,#764ba2)'};border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:${cols>4?'1.8em':'2.5em'};cursor:${card.matched?'default':'pointer'};transition:all 0.3s;border:2px solid ${card.matched?'#2ecc71':card.flipped?'#FFD700':'rgba(255,255,255,0.1)'};transform:${card.flipped?'scale(1.02)':'scale(1)'};">
+                        ${card.flipped||card.matched?card.emoji:'❓'}
+                    </div>
+                `).join('')}
+            </div>
+            ${this.gameWon && this.round<this.totalRounds?'<div style="text-align:center;color:#2ecc71;font-size:1.2em;margin-top:10px;">🎉 Ronde Selesai! Klik OK untuk lanjut...</div>':''}
+            ${this.gameWon && this.round>=this.totalRounds?'<div style="text-align:center;color:#FFD700;font-size:1.5em;margin-top:10px;">🏆 ALL ROUNDS COMPLETE! 🏆</div>':''}
+        `;
+        this.container.querySelectorAll('.memory-card:not(.matched)').forEach(el=>{
+            el.addEventListener('click',()=>{
+                let idx=parseInt(el.dataset.idx);
+                this.flipCard(idx);
+            });
+        });
+        let reset=this.container.querySelector('#resetMemBtn');
+        if(reset) reset.addEventListener('click',()=>{ this.initRound(); });
+    }
+    cleanup(){}
+}
+
+// Detect mobile for virtual controls
+window.addEventListener('resize', ()=>{
+    let vc = document.getElementById('virtualControls');
+    if(window.innerWidth <= 768 && document.getElementById('gameArea').classList.contains('active')){
+        vc.classList.add('show');
+    } else {
+        vc.classList.remove('show');
+    }
+});
+</script>
+</body>
+</html>
